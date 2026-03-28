@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Nickname AI</title>
+    <style>
+        :root {
+            --bg-primary: #ffc3a0;
+            --bg-secondary: #ffffff;
+            --text-primary: #333;
+            --text-secondary: #666;
+            --accent: #ff6b6b;
+            --accent-light: #ffe3e3;
+            --accent-border: #ffafbd;
+        }
+
+        body.dark-mode {
+            --bg-primary: #1a1a1a;
+            --bg-secondary: #2d2d2d;
+            --text-primary: #ffffff;
+            --text-secondary: #cccccc;
+            --accent: #ff6b6b;
+            --accent-light: #3d1a1a;
+            --accent-border: #ff5252;
+        }
+
+        * {
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            font-family: 'Segoe UI', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            color: var(--text-primary);
+        }
+
+        .heart {
+            position: absolute;
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 20px;
+            animation: float 6s linear infinite;
+            z-index: 0;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(100vh) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(-10vh) rotate(360deg); opacity: 0; }
+        }
+
+        .controls-bar {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            z-index: 100;
+            display: flex;
+            gap: 10px;
+        }
+
+        .control-btn {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            border: none;
+            background: var(--accent);
+            color: white;
+            cursor: pointer;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            transition: transform 0.2s;
+        }
+
+        .control-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .container {
+            background: var(--bg-secondary);
+            padding: 2.5rem;
+            border-radius: 30px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            text-align: center;
+            z-index: 1;
+            width: 420px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .mode-toggle {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            justify-content: center;
+        }
+
+        .mode-btn {
+            padding: 10px 20px;
+            border: 2px solid var(--accent);
+            background: white;
+            color: var(--accent);
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        body.dark-mode .mode-btn {
+            background: var(--bg-secondary);
+        }
+
+        .mode-btn.active {
+            background: var(--accent);
+            color: white;
+        }
+
+        .mode-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .input-section {
+            display: none;
+        }
+
+        .input-section.active {
+            display: block;
+        }
+
+        input {
+            width: 85%;
+            padding: 12px;
+            margin: 8px 0;
+            border: 2px solid var(--accent-border);
+            border-radius: 12px;
+            outline: none;
+            font-size: 1rem;
+            box-sizing: border-box;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+        }
+
+        button {
+            background-color: var(--accent);
+            color: white;
+            border: none;
+            padding: 14px 30px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1rem;
+            transition: transform 0.2s, background 0.3s;
+            margin-top: 15px;
+        }
+
+        button:hover { 
+            background-color: #ee5253;
+            transform: scale(1.05);
+        }
+
+        .filter-controls {
+            margin: 15px 0;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .filter-input {
+            width: 200px;
+            padding: 8px 12px;
+            border: 1px solid var(--accent-border);
+            border-radius: 20px;
+            font-size: 0.9rem;
+        }
+
+        .style-tags {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin: 10px 0;
+        }
+
+        .style-tag {
+            padding: 6px 12px;
+            border-radius: 15px;
+            font-size: 0.8rem;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .style-tag.active {
+            background: var(--accent);
+            color: white;
+        }
+
+        .results {
+            margin-top: 25px;
+            min-height: 120px;
+        }
+
+        .nickname-item {
+            background: linear-gradient(135deg, var(--accent-light), #ffe3e3);
+            margin: 8px 0;
+            padding: 12px;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #d63031;
+            border: 1px solid var(--accent-border);
+            animation: fadeIn 0.5s ease-out;
+            cursor: pointer;
+            transition: transform 0.2s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        body.dark-mode .nickname-item {
+            background: linear-gradient(135deg, #3d1a1a, #4d2a2a);
+            color: #ff9999;
+        }
+
+        .nickname-item:hover {
+            transform: scale(1.05);
+        }
+
+        .nickname-content {
+            flex: 1;
+        }
+
+        .nickname-item .label {
+            font-size: 0.75rem;
+            color: #ff85a1;
+            font-weight: 400;
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        body.dark-mode .nickname-item .label {
+            color: #ffb3c1;
+        }
+
+        .nickname-actions {
+            display: flex;
+            gap: 8px;
+            margin-left: 10px;
+        }
+
+        .action-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 1.1rem;
+            padding: 5px;
+            transition: transform 0.2s;
+        }
+
+        .action-btn:hover {
+            transform: scale(1.3);
+        }
+
+        .loading {
+            display: inline-block;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .popup {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: var(--bg-secondary);
+            padding: 3rem;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            z-index: 1000;
+            text-align: center;
+            animation: popIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            max-width: 90%;
+            color: var(--text-primary);
+        }
+
+        @keyframes popIn {
+            from {
+                transform: translate(-50%, -50%) scale(0.5);
+                opacity: 0;
+            }
+            to {
+                transform: translate(-50%, -50%) scale(1);
+                opacity: 1;
+            }
+        }
+
+        .popup-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.3);
+            z-index: 999;
+            animation: fadeInOverlay 0.3s ease-out;
+        }
+
+        @keyframes fadeInOverlay {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .popup-nickname {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--accent);
+            margin: 1.5rem 0;
+            animation: slideUp 0.5s ease-out;
+        }
+
+        .popup-label {
+            font-size: 0.9rem;
+            color: #ff85a1;
+            margin-bottom: 10px;
+        }
+
+        body.dark-mode .popup-label {
+            color: #ffb3c1;
+        }
+
+        .popup-style {
+            font-size: 0.85rem;
+            margin: 10px 0;
+            padding: 8px;
+            background: var(--accent-light);
+            border-radius: 8px;
+        }
+
+        body.dark-mode .popup-style {
+            background: #3d1a1a;
+            color: #ff9999;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .popup-button {
+            margin-top: 2rem;
+            margin-right: 10px;
+            background-color: var(--accent);
+        }
+
+        .popup-button:hover {
+            background-color: #ee5253;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: var(--accent);
+            color: white;
+            padding: 15px 25px;
+            border-radius: 50px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            animation: slideInToast 0.3s ease-out;
+            z-index: 2000;
+        }
+
+        @keyframes slideInToast {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .favorites-list {
+            max-height: 300px;
+            overflow-y: auto;
+            margin: 15px 0;
+            border: 1px solid var(--accent-border);
+            border-radius: 12px;
+            padding: 10px;
+        }
+
+        .favorite-item {
+            background: linear-gradient(135deg, var(--accent-light), #ffe3e3);
+            margin: 8px 0;
+            padding: 10px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 600;
+            color: #d63031;
+        }
+
+        body.dark-mode .favorite-item {
+            background: linear-gradient(135deg, #3d1a1a, #4d2a2a);
+            color: #ff9999;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--bg-secondary);
+            padding: 2rem;
+            border-radius: 20px;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+            color: var(--text-primary);
+        }
+
+        .close-modal {
+            float: right;
+            font-size: 2rem;
+            cursor: pointer;
+            color: var(--text-secondary);
+        }
+
+        .close-modal:hover {
+            color: var(--text-primary);
+        }
+
+        .pronunciation {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            font-style: italic;
+            margin-top: 5px;
+        }
+
+        .stats {
+            display: flex;
+            gap: 10px;
+            justify-content: space-around;
+            margin: 15px 0;
+            flex-wrap: wrap;
+        }
+
+        .stat-box {
+            background: var(--accent-light);
+            padding: 10px 15px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            color: #d63031;
+        }
+
+        body.dark-mode .stat-box {
+            background: #3d1a1a;
+            color: #ff9999;
+        }
+
+        .export-btn {
+            margin: 10px 5px;
+            padding: 10px 20px;
+            font-size: 0.9rem;
+        }
+
+        .length-filter {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin: 10px 0;
+        }
+
+        .length-btn {
+            padding: 6px 12px;
+            border: 1px solid var(--accent-border);
+            background: white;
+            border-radius: 15px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+        }
+
+        body.dark-mode .length-btn {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+        }
+
+        .length-btn.active {
+            background: var(--accent);
+            color: white;
+            border-color: var(--accent);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="controls-bar">
+        <button class="control-btn" title="Theme" onclick="toggleTheme()">🌙</button>
+        <button class="control-btn" title="Favorites" onclick="showFavorites()">⭐</button>
+        <button class="control-btn" title="History" onclick="showHistory()">📋</button>
+        <button class="control-btn" title="Settings" onclick="showSettings()">⚙️</button>
+    </div>
+
+    <div class="container">
+        <h1>💞 Nickname AI</h1>
+        
+        <div class="mode-toggle">
+            <button class="mode-btn active" onclick="switchMode('couple')">Couple Mode 👫</button>
+            <button class="mode-btn" onclick="switchMode('single')">Solo Mode 🎯</button>
+        </div>
+
+        <!-- Couple Mode -->
+        <div id="couple-section" class="input-section active">
+            <input type="text" id="name1" placeholder="First Name">
+            <input type="text" id="name2" placeholder="Second Name">
+            <br>
+            <button onclick="generate_nicknames()">Generate Blends</button>
+        </div>
+
+        <!-- Solo Mode -->
+        <div id="solo-section" class="input-section">
+            <input type="text" id="solo-name" placeholder="Enter Your Name">
+            <br>
+            <button onclick="generate_solo_nicknames()">Generate Nicknames</button>
+        </div>
+
+        <!-- Filter Controls -->
+        <div id="filter-section" class="filter-controls" style="display:none;">
+            <input type="text" id="search-filter" class="filter-input" placeholder="Search nicknames..." onkeyup="applyFilters()">
+            <div style="width: 100%; margin-top: 5px;">
+                <label style="font-size: 0.85rem;">By Length:</label>
+                <div class="length-filter">
+                    <button class="length-btn" onclick="filterByLength('all')">All</button>
+                    <button class="length-btn" onclick="filterByLength('short')">Short (1-3)</button>
+                    <button class="length-btn" onclick="filterByLength('medium')">Medium (4-7)</button>
+                    <button class="length-btn" onclick="filterByLength('long')">Long (8+)</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="results" id="output"></div>
+        
+        <button id="roll-again" style="display:none; background-color: #54a0ff;" onclick="roll_again()">Roll Again 🎲</button>
+    </div>
+
+    <!-- Modals -->
+    <div id="favorites-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeFavorites()">&times;</span>
+            <h2>⭐ Favorite Nicknames</h2>
+            <div id="favorites-list" class="favorites-list"></div>
+            <button class="export-btn" onclick="exportFavorites('txt')">📄 Export as TXT</button>
+            <button class="export-btn" onclick="exportFavorites('pdf')">📕 Export as PDF</button>
+            <button class="export-btn" onclick="clearFavorites()">🗑️ Clear All</button>
+        </div>
+    </div>
+
+    <div id="history-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeHistory()">&times;</span>
+            <h2>📋 Generation History</h2>
+            <div id="history-list"></div>
+            <button class="export-btn" onclick="exportHistory('txt')">📄 Export History</button>
+            <button class="export-btn" onclick="clearHistory()">🗑️ Clear History</button>
+        </div>
+    </div>
+
+    <div id="settings-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeSettings()">&times;</span>
+            <h2>⚙️ Settings</h2>
+            <div style="text-align: left;">
+                <label style="margin: 15px 0; display: block;">
+                    <input type="checkbox" id="sound-toggle" checked> 🔊 Sound Effects
+                </label>
+                <label style="margin: 15px 0; display: block;">
+                    <input type="checkbox" id="auto-save-toggle" checked> 💾 Auto-save Favorites
+                </label>
+                <label style="margin: 15px 0; display: block;">
+                    <input type="checkbox" id="pronunciation-toggle" checked> 🎵 Show Pronunciation
+                </label>
+                <h3>Share Nicknames</h3>
+                <textarea id="share-text" style="width:100%; height:100px; border: 1px solid var(--accent-border); border-radius: 8px; padding: 10px;" readonly></textarea>
+                <button class="export-btn" onclick="copyShareText()" style="width: 100%; margin-top: 10px;">📋 Copy to Clipboard</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Sound effects
+        const sounds = {
+            generate: () => playSound(400, 0.1),
+            favorite: () => playSound(800, 0.1),
+            copy: () => playSound(600, 0.1)
+        };
+
+        function playSound(frequency, duration) {
+            if (!document.getElementById('sound-toggle')?.checked) return;
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            oscillator.frequency.value = frequency;
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + duration);
+        }
+
+        let allNicknames = [];
+        let filteredNicknames = [];
+        let currentMode = 'couple';
+        let favorites = JSON.parse(localStorage.getItem('nicknameFavorites')) || [];
+        let history = JSON.parse(localStorage.getItem('nicknameHistory')) || [];
+        let currentLengthFilter = 'all';
+
+        function createHeart() {
+            const heart = document.createElement('div');
+            heart.classList.add('heart');
+            heart.innerHTML = '❤️';
+            heart.style.left = Math.random() * 100 + 'vw';
+            heart.style.animationDuration = Math.random() * 3 + 4 + 's';
+            document.body.appendChild(heart);
+            setTimeout(() => heart.remove(), 7000);
+        }
+        setInterval(createHeart, 600);
+
+        function toggleTheme() {
+            document.body.classList.toggle('dark-mode');
+            localStorage.setItem('theme', document.body.classList.contains('dark-mode') ? 'dark' : 'light');
+            sounds.generate();
+        }
+
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.innerHTML = message;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 2000);
+        }
+
+        function switchMode(mode) {
+            currentMode = mode;
+            document.querySelectorAll('.mode-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            document.querySelectorAll('.input-section').forEach(section => section.classList.remove('active'));
+            if (mode === 'couple') {
+                document.getElementById('couple-section').classList.add('active');
+            } else {
+                document.getElementById('solo-section').classList.add('active');
+            }
+            document.getElementById('output').innerHTML = '';
+            document.getElementById('roll-again').style.display = 'none';
+            document.getElementById('filter-section').style.display = 'none';
+            allNicknames = [];
+        }
+
+        function getVowelSplit(s) {
+            const vowels = "aeiouy";
+            for (let i = 0; i < s.length; i++) {
+                if (vowels.includes(s[i])) {
+                    let j = i;
+                    while (j < s.length && vowels.includes(s[j])) {
+                        j++;
+                    }
+                    return [s.slice(0, j), s.slice(j)];
+                }
+            }
+            return [s.slice(0, Math.floor(s.length / 2)), s.slice(Math.floor(s.length / 2))];
+        }
+
+        function smooth(s) {
+            s = s.replace(/(.)\1{2,}/g, '$1$1');
+            return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
+        }
+
+        function getStyleTag(nickname) {
+            if (nickname.length <= 3) return '💕 Cute';
+            if (nickname.includes('o') || nickname.includes('ee')) return '😂 Funny';
+            if (nickname.length >= 8) return '🔥 Badass';
+            if (nickname.includes('z') || nickname.includes('x')) return '✨ Unique';
+            return '😊 Sweet';
+        }
+
+        function getPronunciation(nickname) {
+            const vowels = { 'a': 'ay', 'e': 'ee', 'i': 'eye', 'o': 'oh', 'u': 'oo' };
+            return nickname.split('').map(char => vowels[char.toLowerCase()] || char).join('-');
+        }
+
+        function generateAllVariations(n1, n2) {
+            const vowels = "aeiouy";
+            const [head1, tail1] = getVowelSplit(n1);
+            const [head2, tail2] = getVowelSplit(n2);
+
+            const variations = [];
+
+            variations.push({ name: head1 + tail2, label: '🔗 Blend' });
+            
+            let v_idx2 = 0;
+            for (let i = 0; i < n2.length; i++) {
+                if (vowels.includes(n2[i])) {
+                    v_idx2 = i;
+                    break;
+                }
+            }
+            variations.push({ name: n1.slice(0, Math.max(1, Math.floor(n1.length / 2))) + n2.slice(v_idx2), label: '✨ Merge' });
+
+            variations.push({ name: head2 + tail1, label: '🔄 Flip' });
+            variations.push({ name: n1.slice(0, 1) + n2, label: '⭐ Start+Full' });
+            variations.push({ name: n1 + n2.slice(-1), label: '🎯 Full+End' });
+            variations.push({ name: head1 + head2, label: '🎪 Double Head' });
+            variations.push({ name: tail1 + tail2, label: '🎪 Double Tail' });
+
+            if (n1.length > 2 && n2.length > 2) {
+                const mid1 = Math.floor(n1.length / 2);
+                const mid2 = Math.floor(n2.length / 2);
+                variations.push({ name: n1.slice(0, mid1) + n2.slice(mid2), label: '🌀 Middle Mix' });
+                variations.push({ name: n1 + n2.slice(0, 1), label: '💫 Full+First' });
+            }
+
+            variations.push({ name: head1 + 'n' + head2, label: '🎵 Phonetic' });
+            variations.push({ name: n1.slice(0, 2) + n2.slice(-2), label: '🎨 Start+Finish' });
+
+            const seen = new Set();
+            const results = [];
+
+            for (let item of variations) {
+                if (item.name.length > 2) {
+                    const smoothed = smooth(item.name);
+                    if (!seen.has(smoothed)) {
+                        results.push({ 
+                            name: smoothed, 
+                            label: item.label,
+                            style: getStyleTag(smoothed),
+                            pronunciation: getPronunciation(smoothed)
+                        });
+                        seen.add(smoothed);
+                    }
+                }
+            }
+
+            return results;
+        }
+
+        function generateSoloNicknames(name) {
+            const vowels = "aeiouy";
+            const [head, tail] = getVowelSplit(name);
+
+            const variations = [];
+
+            variations.push({ name: head, label: '🎯 First Syllable' });
+            variations.push({ name: tail, label: '🎯 Second Syllable' });
+            variations.push({ name: name.slice(0, 3), label: '✂️ Short' });
+            variations.push({ name: name.slice(0, Math.ceil(name.length / 2)), label: '🔪 Half' });
+
+            variations.push({ name: head + 'y', label: '💫 -y ending' });
+            variations.push({ name: name + 'ie', label: '💕 -ie ending' });
+            variations.push({ name: name.slice(0, 1) + 'o', label: '🎵 Letter+O' });
+            variations.push({ name: head + head.slice(-1), label: '🔤 Echo' });
+            
+            if (name.length > 2) {
+                const lastTwo = name.slice(-2);
+                variations.push({ name: name.slice(0, 1) + lastTwo, label: '🎪 First+Last2' });
+                variations.push({ name: name.slice(0, 1).toUpperCase() + name.slice(1) + 'o', label: '🎨 Full+O' });
+            }
+
+            variations.push({ name: name.split('').reverse().join(''), label: '↩️ Reversed' });
+
+            if (name.length > 1) {
+                variations.push({ name: name.slice(0, 1) + name.slice(0, 1) + name.slice(1), label: '📢 Doubled' });
+            }
+
+            variations.push({ name: head + 'z', label: '✨ Letter+Z' });
+            variations.push({ name: head + 's', label: '✨ Letter+S' });
+
+            const seen = new Set();
+            const results = [];
+
+            for (let item of variations) {
+                if (item.name.length > 1) {
+                    const smoothed = smooth(item.name);
+                    if (!seen.has(smoothed) && smoothed.toLowerCase() !== name.toLowerCase()) {
+                        results.push({ 
+                            name: smoothed, 
+                            label: item.label,
+                            style: getStyleTag(smoothed),
+                            pronunciation: getPronunciation(smoothed)
+                        });
+                        seen.add(smoothed);
+                    }
+                }
+            }
+
+            return results.length > 0 ? results : [{ 
+                name: smooth(head + 'y'), 
+                label: '💫 Default',
+                style: getStyleTag(smooth(head + 'y')),
+                pronunciation: getPronunciation(smooth(head + 'y'))
+            }];
+        }
+
+        function displayNicknames(nicknames) {
+            filteredNicknames = nicknames;
+            document.getElementById('filter-section').style.display = 'block';
+            const output_div = document.getElementById('output');
+            
+            let html = '<div class="stats">';
+            html += `<div class="stat-box">Total: ${nicknames.length}</div>`;
+            html += `<div class="stat-box">⭐ Favorited: ${favorites.length}</div>`;
+            html += '</div>';
+            
+            html += nicknames.map((item, idx) => `
+                <div class="nickname-item">
+                    <div class="nickname-content">
+                        <span class="label">${item.label}</span>
+                        <div style="margin-top: 3px;">${item.name}</div>
+                        ${document.getElementById('pronunciation-toggle')?.checked ? `<div class="pronunciation">📖 ${item.pronunciation}</div>` : ''}
+                        <div style="font-size: 0.8rem; color: #ff85a1; margin-top: 3px;">${item.style}</div>
+                    </div>
+                    <div class="nickname-actions">
+                        <button class="action-btn" title="Copy" onclick="copyToClipboard('${item.name}', ${idx})">📋</button>
+                        <button class="action-btn" title="Favorite" onclick="toggleFavorite('${item.name}', ${idx})">
+                            ${favorites.includes(item.name) ? '⭐' : '☆'}
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+            
+            output_div.innerHTML = html;
+            document.querySelector("#roll-again").style.display = "inline-block";
+        }
+
+        function generate_nicknames() {
+            const n1 = document.querySelector("#name1").value.trim().toLowerCase();
+            const n2 = document.querySelector("#name2").value.trim().toLowerCase();
+            
+            if (!n1 || !n2) {
+                document.querySelector("#output").innerHTML = "<p style='color:gray'>Enter both names! 💖</p>";
+                return;
+            }
+
+            document.querySelector("#output").innerHTML = "<p style='color:#ff6b6b'><span class='loading'>⏳</span> Creating magic...</p>";
+            sounds.generate();
+
+            setTimeout(() => {
+                allNicknames = generateAllVariations(n1, n2);
+                addToHistory(`${n1} + ${n2}`, allNicknames);
+
+                if (allNicknames.length === 0) {
+                    document.querySelector("#output").innerHTML = "<p style='color:gray'>No nicknames generated! Try different names 💭</p>";
+                    return;
+                }
+
+                displayNicknames(allNicknames);
+            }, 600);
+        }
+
+        function generate_solo_nicknames() {
+            const soloName = document.querySelector("#solo-name").value.trim().toLowerCase();
+            
+            if (!soloName) {
+                document.querySelector("#output").innerHTML = "<p style='color:gray'>Enter your name! 💖</p>";
+                return;
+            }
+
+            document.querySelector("#output").innerHTML = "<p style='color:#ff6b6b'><span class='loading'>⏳</span> Creating magic...</p>";
+            sounds.generate();
+
+            setTimeout(() => {
+                allNicknames = generateSoloNicknames(soloName);
+                addToHistory(soloName, allNicknames);
+
+                if (allNicknames.length === 0) {
+                    document.querySelector("#output").innerHTML = "<p style='color:gray'>No nicknames generated! Try a different name 💭</p>";
+                    return;
+                }
+
+                displayNicknames(allNicknames);
+            }, 600);
+        }
+
+        function copyToClipboard(text, idx) {
+            navigator.clipboard.writeText(text);
+            sounds.copy();
+            showToast(`✅ "${text}" copied!`);
+        }
+
+        function toggleFavorite(nickname, idx) {
+            if (favorites.includes(nickname)) {
+                favorites = favorites.filter(fav => fav !== nickname);
+            } else {
+                favorites.push(nickname);
+                sounds.favorite();
+                showToast(`⭐ Added to favorites!`);
+            }
+            localStorage.setItem('nicknameFavorites', JSON.stringify(favorites));
+            displayNicknames(filteredNicknames);
+        }
+
+        function addToHistory(input, results) {
+            const entry = {
+                timestamp: new Date().toLocaleString(),
+                input: input,
+                nicknames: results.map(r => r.name)
+            };
+            history.unshift(entry);
+            if (history.length > 20) history.pop();
+            localStorage.setItem('nicknameHistory', JSON.stringify(history));
+        }
+
+        function showFavorites() {
+            document.getElementById('favorites-modal').classList.add('active');
+            const list = document.getElementById('favorites-list');
+            if (favorites.length === 0) {
+                list.innerHTML = '<p style="color:gray;">No favorites yet! ⭐</p>';
+            } else {
+                list.innerHTML = favorites.map(fav => `
+                    <div class="favorite-item">
+                        <span>${fav}</span>
+                        <div style="display:flex; gap: 10px;">
+                            <button class="action-btn" onclick="copyToClipboard('${fav}')">📋</button>
+                            <button class="action-btn" onclick="removeFavorite('${fav}')">🗑️</button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function closeFavorites() {
+            document.getElementById('favorites-modal').classList.remove('active');
+        }
+
+        function removeFavorite(nickname) {
+            favorites = favorites.filter(fav => fav !== nickname);
+            localStorage.setItem('nicknameFavorites', JSON.stringify(favorites));
+            showFavorites();
+        }
+
+        function clearFavorites() {
+            if (confirm('Clear all favorites?')) {
+                favorites = [];
+                localStorage.setItem('nicknameFavorites', JSON.stringify(favorites));
+                showFavorites();
+                showToast('Favorites cleared!');
+            }
+        }
+
+        function showHistory() {
+            document.getElementById('history-modal').classList.add('active');
+            const list = document.getElementById('history-list');
+            if (history.length === 0) {
+                list.innerHTML = '<p style="color:gray;">No history yet! 📋</p>';
+            } else {
+                list.innerHTML = history.map(entry => `
+                    <div style="background: var(--accent-light); padding: 10px; border-radius: 8px; margin: 10px 0;">
+                        <strong>${entry.input}</strong> <span style="font-size:0.8rem; color:gray;">${entry.timestamp}</span>
+                        <div style="font-size:0.9rem; margin-top: 5px; display: flex; flex-wrap: wrap; gap: 5px;">
+                            ${entry.nicknames.map(n => `<span style="background: white; padding: 3px 8px; border-radius: 5px;">${n}</span>`).join('')}
+                        </div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function closeHistory() {
+            document.getElementById('history-modal').classList.remove('active');
+        }
+
+        function clearHistory() {
+            if (confirm('Clear all history?')) {
+                history = [];
+                localStorage.setItem('nicknameHistory', JSON.stringify(history));
+                showHistory();
+                showToast('History cleared!');
+            }
+        }
+
+        function showSettings() {
+            document.getElementById('settings-modal').classList.add('active');
+            const shareText = allNicknames.map(n => n.name).join(', ');
+            document.getElementById('share-text').value = shareText;
+            
+            // Load saved settings
+            const savedSound = localStorage.getItem('soundEnabled') !== 'false';
+            const savedAutoSave = localStorage.getItem('autoSave') !== 'false';
+            const savedPronunciation = localStorage.getItem('pronunciation') !== 'false';
+            
+            document.getElementById('sound-toggle').checked = savedSound;
+            document.getElementById('auto-save-toggle').checked = savedAutoSave;
+            document.getElementById('pronunciation-toggle').checked = savedPronunciation;
+        }
+
+        function closeSettings() {
+            document.getElementById('settings-modal').classList.remove('active');
+            localStorage.setItem('soundEnabled', document.getElementById('sound-toggle').checked);
+            localStorage.setItem('autoSave', document.getElementById('auto-save-toggle').checked);
+            localStorage.setItem('pronunciation', document.getElementById('pronunciation-toggle').checked);
+        }
+
+        function copyShareText() {
+            const text = document.getElementById('share-text').value;
+            navigator.clipboard.writeText(text);
+            sounds.copy();
+            showToast('Shared text copied! 📋');
+        }
+
+        function exportFavorites(format) {
+            if (favorites.length === 0) {
+                showToast('No favorites to export!');
+                return;
+            }
+
+            if (format === 'txt') {
+                const text = '⭐ MY FAVORITE NICKNAMES\n' + '='.repeat(30) + '\n\n' + favorites.join('\n');
+                downloadFile(text, 'favorites.txt', 'text/plain');
+            } else if (format === 'pdf') {
+                alert('PDF export requires a library. For now, export as TXT and convert if needed!');
+            }
+        }
+
+        function exportHistory(format) {
+            if (history.length === 0) {
+                showToast('No history to export!');
+                return;
+            }
+
+            const text = '📋 NICKNAME GENERATION HISTORY\n' + '='.repeat(40) + '\n\n' + 
+                history.map(entry => `${entry.timestamp}\nInput: ${entry.input}\nResults: ${entry.nicknames.join(', ')}\n`).join('\n---\n\n');
+            downloadFile(text, 'history.txt', 'text/plain');
+        }
+
+        function downloadFile(content, filename, type) {
+            const element = document.createElement('a');
+            element.setAttribute('href', `data:${type};charset=utf-8,${encodeURIComponent(content)}`);
+            element.setAttribute('download', filename);
+            element.style.display = 'none';
+            document.body.appendChild(element);
+            element.click();
+            document.body.removeChild(element);
+            showToast(`Downloaded ${filename}!`);
+        }
+
+        function applyFilters() {
+            const searchTerm = document.getElementById('search-filter').value.toLowerCase();
+            let filtered = allNicknames;
+
+            // Search filter
+            filtered = filtered.filter(item => item.name.toLowerCase().includes(searchTerm));
+
+            // Length filter
+            if (currentLengthFilter !== 'all') {
+                filtered = filtered.filter(item => {
+                    const len = item.name.length;
+                    if (currentLengthFilter === 'short') return len <= 3;
+                    if (currentLengthFilter === 'medium') return len >= 4 && len <= 7;
+                    if (currentLengthFilter === 'long') return len >= 8;
+                });
+            }
+
+            displayNicknames(filtered);
+        }
+
+        function filterByLength(length) {
+            document.querySelectorAll('.length-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            currentLengthFilter = length;
+            applyFilters();
+        }
+
+        function roll_again() {
+            if (filteredNicknames.length === 0) return;
+
+            const randomItem = filteredNicknames[Math.floor(Math.random() * filteredNicknames.length)];
+
+            const overlay = document.createElement('div');
+            overlay.className = 'popup-overlay';
+            document.body.appendChild(overlay);
+
+            const popup = document.createElement('div');
+            popup.className = 'popup';
+            popup.innerHTML = `
+                <h2>✨ How about... ✨</h2>
+                <div class="popup-label">${randomItem.label}</div>
+                <div class="popup-nickname">${randomItem.name}</div>
+                <div class="popup-style">${randomItem.style}</div>
+                ${document.getElementById('pronunciation-toggle')?.checked ? `<div class="pronunciation">🎵 ${randomItem.pronunciation}</div>` : ''}
+                <div style="display: flex; gap: 10px; justify-content: center; margin-top: 15px;">
+                    <button class="popup-button" onclick="copyToClipboard('${randomItem.name}'); closePopup()">📋 Copy</button>
+                    <button class="popup-button" onclick="toggleFavorite('${randomItem.name}'); closePopup()">⭐ Favorite</button>
+                </div>
+                <button class="popup-button" onclick="closePopup(); roll_again()" style="width: 100%;">Another One! 🎲</button>
+                <button class="popup-button" style="background-color: #95a5a6; width: 100%;" onclick="closePopup()">Close ✖️</button>
+            `;
+            document.body.appendChild(popup);
+        }
+
+        function closePopup() {
+            const overlay = document.querySelector('.popup-overlay');
+            const popup = document.querySelector('.popup');
+            
+            if (overlay) overlay.remove();
+            if (popup) popup.remove();
+        }
+
+        // Close modals when clicking outside
+        document.addEventListener('click', function(event) {
+            if (event.target.classList.contains('modal')) {
+                event.target.classList.remove('active');
+            }
+        });
+
+        // Load theme from localStorage
+        if (localStorage.getItem('theme') === 'dark') {
+            document.body.classList.add('dark-mode');
+        }
+    </script>
+
+</body>
+</html>
